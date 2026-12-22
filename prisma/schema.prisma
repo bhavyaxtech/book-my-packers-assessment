@@ -1,0 +1,156 @@
+generator client {
+  provider = "prisma-client"
+  output = "../src/generated/prisma"
+}
+
+datasource db {
+  provider  = "postgresql"
+}
+
+enum LeadStatus {
+  PENDING
+  ALLOCATED
+}
+
+enum PaymentStatus {
+  PENDING
+  ACTIVE
+  FAILED
+}
+
+enum NotificationStatus {
+  QUEUED
+  SENDING
+  SIMULATED
+  SENT
+  FAILED
+}
+
+model Service {
+  id        String            @id
+  name      String            @unique
+  cursor    Int               @default(0)
+  providers ProviderService[]
+  leads     Lead[]
+}
+
+model Provider {
+  id       String            @id
+  name     String
+  email    String?
+  active   Boolean           @default(true)
+  quota    Int               @default(10)
+  services ProviderService[]
+  usage    ProviderMonth[]
+  payments Subscription[]
+}
+
+model ProviderService {
+  serviceId   String
+  providerId  String
+  mandatory   Boolean          @default(false)
+  service     Service          @relation(fields: [serviceId], references: [id])
+  provider    Provider         @relation(fields: [providerId], references: [id])
+  assignments LeadAssignment[]
+
+  @@id([serviceId, providerId])
+  @@index([providerId])
+}
+
+model ProviderMonth {
+  providerId    String
+  month         Int
+  allocated     Int              @default(0)
+  allowanceUsed Int              @default(0)
+  provider      Provider         @relation(fields: [providerId], references: [id])
+  assignments   LeadAssignment[]
+
+  @@id([providerId, month])
+  @@index([month])
+}
+
+model Lead {
+  id          String           @id @default(uuid())
+  name        String
+  mobile      String
+  city        String
+  serviceId   String
+  description String
+  status      LeadStatus       @default(PENDING)
+  reason      String?
+  createdAt   DateTime         @default(now())
+  allocatedAt DateTime?
+  service     Service          @relation(fields: [serviceId], references: [id])
+  assignments LeadAssignment[]
+
+  @@unique([mobile, serviceId])
+  @@unique([id, serviceId])
+  @@index([serviceId, createdAt])
+  @@index([status, createdAt, id])
+}
+
+model LeadAssignment {
+  id           String           @id @default(uuid())
+  leadId       String
+  providerId   String
+  serviceId    String
+  month        Int
+  createdAt    DateTime         @default(now())
+  lead         Lead             @relation(fields: [leadId, serviceId], references: [id, serviceId], onDelete: Cascade)
+  offering     ProviderService  @relation(fields: [serviceId, providerId], references: [serviceId, providerId])
+  usage        ProviderMonth    @relation(fields: [providerId, month], references: [providerId, month])
+  notification NotificationLog?
+
+  @@unique([leadId, providerId])
+  @@index([providerId, createdAt, id])
+  @@index([providerId, month])
+}
+
+model Subscription {
+  id          String         @id @default(uuid())
+  providerId  String
+  status      PaymentStatus  @default(PENDING)
+  createdAt   DateTime       @default(now())
+  processedAt DateTime?
+  provider    Provider       @relation(fields: [providerId], references: [id])
+  events      PaymentEvent[]
+
+  @@index([providerId, status, processedAt])
+}
+
+model PaymentEvent {
+  id        String       @id
+  eventType String
+  paymentId String
+  outcome   String
+  createdAt DateTime     @default(now())
+  payment   Subscription @relation(fields: [paymentId], references: [id], onDelete: Cascade)
+
+  @@index([createdAt])
+}
+
+model NotificationLog {
+  id           String                @id @default(uuid())
+  assignmentId String                @unique
+  status       NotificationStatus    @default(QUEUED)
+  attemptCount Int                   @default(0)
+  leaseToken   String?
+  leaseUntil   DateTime?
+  updatedAt    DateTime              @updatedAt
+  assignment   LeadAssignment        @relation(fields: [assignmentId], references: [id], onDelete: Cascade)
+  attempts     NotificationAttempt[]
+
+  @@index([status, updatedAt])
+}
+
+model NotificationAttempt {
+  id             String             @id
+  notificationId String
+  status         NotificationStatus
+  detail         String?
+  createdAt      DateTime           @default(now())
+  finishedAt     DateTime?
+  notification   NotificationLog    @relation(fields: [notificationId], references: [id], onDelete: Cascade)
+
+  @@index([notificationId, createdAt])
+}
