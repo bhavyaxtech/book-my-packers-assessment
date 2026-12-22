@@ -9,6 +9,7 @@ type LeadResult = { id: string; status: "ALLOCATED" | "PENDING" };
 
 export function LeadForm() {
   const [services, setServices] = useState<Service[]>();
+  const [selectedService, setSelectedService] = useState("");
   const [serviceError, setServiceError] = useState("");
   const [reload, setReload] = useState(0);
   const [busy, setBusy] = useState(false);
@@ -25,6 +26,8 @@ export function LeadForm() {
     });
     return () => controller.abort();
   }, [reload]);
+
+  const serviceId = selectedService || services?.[0]?.id || "";
 
   const fieldProps = (key: string) => ({
     name: key, required: true, "aria-invalid": !!fields[key],
@@ -52,6 +55,7 @@ export function LeadForm() {
     try {
       const { data } = await post<LeadResult>("/api/leads", parsed.data);
       setResult(data);
+      setSelectedService("");
     } catch (error) {
       if (error instanceof RequestError) setFields(error.fields);
       setError(message(error));
@@ -62,7 +66,8 @@ export function LeadForm() {
     <label>Customer name<input {...fieldProps("name")} placeholder="e.g. Diya Rao" autoComplete="name" maxLength={100} />{fieldError("name")}</label>
     <label>Mobile number<input {...fieldProps("mobile")} placeholder="e.g. +91 98765 43210" type="tel" autoComplete="tel" maxLength={32} />{fieldError("mobile")}</label>
     <label>City<input {...fieldProps("city")} placeholder="e.g. Hyderabad" autoComplete="address-level2" maxLength={100} />{fieldError("city")}</label>
-    <label>Service type<select {...fieldProps("serviceId")} defaultValue="" disabled={!services?.length}>
+    <label>Service type<select {...fieldProps("serviceId")} value={serviceId} disabled={!services?.length}
+      onChange={(event) => setSelectedService(event.target.value)}>
       <option value="" disabled>{services ? "Choose a service" : "Loading services…"}</option>
       {services?.map((service) => <option key={service.id} value={service.id}>{service.name}</option>)}
     </select>{fieldError("serviceId")}</label>

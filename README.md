@@ -1,6 +1,6 @@
 # Prowider — Book My Packers Assessment
 
-Prowider accepts service requests and assigns each successful allocation to exactly three eligible providers. It includes a public request form, an admin dashboard that updates every five seconds and shows monthly quotas, all-time receipts, and assignment dates, signed payment simulations, a durable notification log, and an isolated test panel.
+The request form defaults to Service 1 and lets customers select another service before submitting. Prowider accepts service requests and assigns each successful allocation to exactly three eligible providers. It includes a public request form, an admin dashboard that updates every five seconds and shows monthly quotas, all-time receipts, and assignment dates, signed payment simulations, a durable notification log, and an isolated test panel.
 
 ## Stack and layout
 
