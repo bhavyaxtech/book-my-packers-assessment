@@ -68,10 +68,10 @@ export function Dashboard() {
       <Region state={data}>{(data) => <>
         {data.items.length ? <div className="table-scroll" tabIndex={0} aria-label="Assigned leads table">
           <table>
-            <thead><tr><th>Provider</th><th>Customer</th><th>Mobile</th><th>City</th><th>Service</th><th>Description</th><th>Submitted</th></tr></thead>
-            <tbody>{data.items.map(({ id, providerId, lead }) => <tr key={id}>
+            <thead><tr><th>Provider</th><th>Customer</th><th>Mobile</th><th>City</th><th>Service</th><th>Description</th><th>Received</th></tr></thead>
+            <tbody>{data.items.map(({ id, providerId, lead, createdAt }) => <tr key={id}>
               <td><strong>{providerId}</strong></td><td>{lead.name}</td><td>{lead.mobile}</td><td>{lead.city}</td>
-              <td>{lead.service.name}</td><td className="details">{lead.description}</td><td className="time">{dateFormat.format(new Date(lead.createdAt))}</td>
+              <td>{lead.service.name}</td><td className="details">{lead.description}</td><td className="time"><time dateTime={new Date(createdAt).toISOString()}>{dateFormat.format(new Date(createdAt))}</time></td>
             </tr>)}</tbody>
           </table>
         </div> : <p className="muted">No assigned leads match these filters.</p>}

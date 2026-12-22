@@ -3,7 +3,7 @@ import { monthOf } from "./db";
 import { recoverableNotifications } from "./notifications";
 import type { Filters } from "./validation";
 
-export async function providers(client: Pick<PrismaClient, "provider">) {
+export async function providers(client: Pick<PrismaClient, "provider" | "providerMonth">) {
   const rows = await client.provider.findMany({
     orderBy: { id: "asc" },
     select: {
@@ -17,11 +17,16 @@ export async function providers(client: Pick<PrismaClient, "provider">) {
       _count: { select: { payments: { where: { status: "PENDING" } } } },
     },
   });
+  const totals = await client.providerMonth.groupBy({
+    by: ["providerId"], _sum: { allocated: true },
+  });
+  const totalByProvider = new Map(totals.map(({ providerId, _sum }) => [providerId, _sum.allocated ?? 0]));
   return rows.map(({ usage, services, payments, _count, ...provider }) => {
     const allocated = usage[0]?.allocated ?? 0;
     const allowanceUsed = usage[0]?.allowanceUsed ?? 0;
     return {
       ...provider, allocated, allowance: Math.max(0, provider.quota - allowanceUsed),
+      totalReceived: totalByProvider.get(provider.id) ?? 0,
       remaining: Math.max(0, provider.quota - allocated),
       services: services.map(({ service }) => ({ id: service.id, name: service.name })),
       subscription: payments.at(0)?.status ?? (_count.payments ? "PENDING" : "INACTIVE"),

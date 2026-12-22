@@ -10,7 +10,7 @@ import { databaseClient } from "../src/lib/prisma";
 import { ApiError, monthOf } from "../src/lib/db";
 import { sendNotification } from "../src/lib/notifications";
 import { paymentWebhook, signPayment, subscribe } from "../src/lib/payments";
-import { assignments } from "../src/lib/queries";
+import { assignments, providers } from "../src/lib/queries";
 import { leadFilters, leadInput } from "../src/lib/validation";
 
 const source = process.env.TEST_DATABASE_URL;
@@ -128,10 +128,14 @@ test("inactive mandatory provider leaves a pending lead that can be safely retri
   assert.match(lead.reason!, /P4 is inactive/);
   assert.deepEqual(await assigned(lead.id), []);
   assert.equal((await client.service.findUniqueOrThrow({ where: { id: "s3" } })).cursor, 0);
+  await client.lead.update({ where: { id: lead.id }, data: { createdAt: new Date(Date.now() - 86400000) } });
   await client.provider.update({ where: { id: "P4" }, data: { active: true } });
   const results = await Promise.all([retryLead(client, lead.id), retryLead(secondClient, lead.id)]);
   assert.equal(results.flatMap((result) => result.notifications).length, 3);
   assert.deepEqual(await assigned(lead.id), ["P1", "P2", "P4"]);
+  const { items } = await assignments(client, leadFilters.parse({ provider: "P4" }));
+  assert.equal(items[0].leadId, lead.id);
+  assert.ok(items[0].createdAt > items[0].lead.createdAt);
 });
 
 test("exhausted mandatory quota leaves a pending lead and no partial increments", async () => {
@@ -179,6 +183,10 @@ test("monthly usage is capped under load and a previous month does not count", a
   assert.equal(await client.lead.count({ where: { status: "ALLOCATED" } }), 10);
   assert.equal(await client.leadAssignment.count(), 30);
   assert.equal((await usage("P1")).allocated, 10);
+  const provider = (await providers(client)).find(({ id }) => id === "P1");
+  assert.equal(provider?.allocated, 10);
+  assert.equal(provider?.remaining, 0);
+  assert.equal(provider?.totalReceived, 20);
   assert.equal(await client.providerMonth.count({ where: { allocated: { gt: 10 } } }), 0);
 });
 

@@ -7,3 +7,5 @@ next-env.d.ts
 coverage/
 
 src/generated/
+
+.vercel/

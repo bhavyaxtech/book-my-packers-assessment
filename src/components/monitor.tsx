@@ -24,7 +24,8 @@ export function Providers({ data, selected, onSelect }: {
       <div className="provider-head"><h3>{provider.name}</h3><Status value={provider.active ? "Active" : "Inactive"} /></div>
       <p className="muted compact">{provider.services.map((service) => service.name).join(" · ")}</p>
       <progress value={provider.allocated} max={provider.quota} aria-label={`${provider.name} monthly quota`} />
-      <p className="compact"><strong>{provider.allocated} / {provider.quota}</strong> allocated · {provider.remaining} left</p>
+      <p className="compact"><strong>{provider.allocated} / {provider.quota}</strong> this month · {provider.remaining} left</p>
+      <p className="compact">Total leads received <strong>{provider.totalReceived}</strong></p>
       <p className="compact">Subscription <Status value={provider.subscription} /></p>
       <p className="compact muted">Subscription allowance left {provider.allowance}</p>
       {onSelect && <button type="button" className="button" aria-pressed={selected === provider.id}
